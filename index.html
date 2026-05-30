@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0A3D2E">
+<link rel="manifest" id="manifestLink">
+<title>MedTrack</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F0F4F1;
+  --surface: #FFFFFF;
+  --surface2: #F7FAF8;
+  --green: #0A3D2E;
+  --green-mid: #1A6B4E;
+  --green-light: #2ECC7A;
+  --mint: #E8F5EE;
+  --red: #E53E3E;
+  --red-light: #FEF0F0;
+  --orange: #DD6B20;
+  --orange-light: #FFF5EB;
+  --ink: #1A2E24;
+  --muted: #7A9186;
+  --border: rgba(10,61,46,0.1);
+  --shadow: 0 2px 16px rgba(10,61,46,0.08);
+  --tab-h: 64px;
+  --top: env(safe-area-inset-top, 44px);
+  --bot: env(safe-area-inset-bottom, 0px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--ink);height:100dvh;overflow:hidden;display:flex;flex-direction:column;}
+
+/* STATUS + HEADER */
+.statusbar{height:var(--top);background:var(--green);flex-shrink:0;}
+header{background:var(--green);padding:14px 20px 18px;flex-shrink:0;position:relative;}
+.header-top{display:flex;align-items:center;justify-content:space-between;}
+header h1{font-family:'Instrument Serif',serif;font-size:28px;color:#fff;letter-spacing:-0.3px;}
+.header-date{font-size:12px;color:rgba(255,255,255,0.6);margin-top:2px;}
+.header-pill{background:rgba(255,255,255,0.15);border-radius:20px;padding:6px 14px;font-size:13px;color:#fff;border:none;cursor:pointer;font-family:'Noto Sans Thai',sans-serif;transition:background 0.2s;}
+.header-pill:active{background:rgba(255,255,255,0.25);}
+
+/* MAIN */
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(var(--tab-h) + var(--bot) + 16px);}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:calc(var(--tab-h) + var(--bot));background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:flex-start;padding-top:8px;z-index:100;box-shadow:0 -4px 20px rgba(10,61,46,0.06);}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--muted);cursor:pointer;padding:4px 0;border:none;background:none;font-family:'Noto Sans Thai',sans-serif;transition:color 0.2s;}
+.nav-btn.active{color:var(--green);}
+.nav-icon{font-size:22px;line-height:1;}
+.nav-dot{width:5px;height:5px;border-radius:50%;background:var(--green-light);margin-top:-2px;opacity:0;}
+.nav-btn.active .nav-dot{opacity:1;}
+
+/* VIEWS */
+.view{display:none;}
+.view.active{display:block;}
+
+/* TODAY VIEW */
+.today-greeting{font-family:'Instrument Serif',serif;font-size:22px;color:var(--green);margin-bottom:4px;}
+.today-sub{font-size:13px;color:var(--muted);margin-bottom:20px;}
+
+.med-today-card{background:var(--surface);border-radius:18px;border:1px solid var(--border);margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow);transition:transform 0.15s;}
+.med-today-card:active{transform:scale(0.98);}
+.med-card-body{display:flex;align-items:center;gap:14px;padding:16px;}
+.med-dot{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.med-info{flex:1;min-width:0;}
+.med-name{font-size:16px;font-weight:600;color:var(--ink);}
+.med-time-tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);margin-top:3px;}
+.take-btn{padding:10px 18px;border-radius:12px;border:none;font-family:'Noto Sans Thai',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;flex-shrink:0;}
+.take-btn.pending{background:var(--green);color:#fff;}
+.take-btn.pending:active{transform:scale(0.94);}
+.take-btn.done{background:var(--mint);color:var(--green-mid);pointer-events:none;}
+.take-btn.missed{background:var(--red-light);color:var(--red);font-size:11px;}
+
+.taken-bar{height:4px;background:var(--mint);}
+.taken-bar-fill{height:100%;background:var(--green-light);border-radius:0 2px 2px 0;transition:width 0.6s cubic-bezier(0.34,1.56,0.64,1);}
+
+.progress-summary{background:var(--green);border-radius:18px;padding:16px 18px;margin-bottom:20px;display:flex;align-items:center;gap:14px;}
+.progress-ring-wrap{position:relative;width:52px;height:52px;flex-shrink:0;}
+.progress-ring{transform:rotate(-90deg);}
+.progress-ring circle{fill:none;stroke-width:5;stroke-linecap:round;}
+.ring-bg{stroke:rgba(255,255,255,0.2);}
+.ring-fill{stroke:var(--green-light);transition:stroke-dashoffset 0.6s;}
+.progress-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;}
+.progress-text{color:#fff;}
+.progress-text .big{font-family:'Instrument Serif',serif;font-size:20px;display:block;}
+.progress-text .small{font-size:12px;opacity:0.7;}
+
+.empty-today{text-align:center;padding:60px 24px;color:var(--muted);}
+.empty-today .emoji{font-size:48px;margin-bottom:12px;}
+
+/* BACKLOG SECTION */
+.section-title{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0.8px;text-transform:uppercase;margin:20px 0 10px;}
+
+/* MEDICINE LIST */
+.med-list-card{background:var(--surface);border-radius:18px;border:1px solid var(--border);margin-bottom:10px;padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);}
+.med-list-dot{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.med-list-info{flex:1;}
+.med-list-name{font-size:15px;font-weight:600;}
+.med-list-meta{font-size:12px;color:var(--muted);margin-top:2px;}
+.med-actions{display:flex;gap:6px;}
+.icon-btn{width:34px;height:34px;border-radius:10px;border:none;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;transition:transform 0.15s;}
+.icon-btn:active{transform:scale(0.88);}
+
+/* FAB */
+.fab{position:fixed;bottom:calc(var(--tab-h) + var(--bot) + 16px);right:16px;width:52px;height:52px;border-radius:50%;background:var(--green);border:none;color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(10,61,46,0.35);cursor:pointer;transition:transform 0.2s;z-index:90;}
+.fab:active{transform:scale(0.92);}
+
+/* CALENDAR */
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.cal-month{font-family:'Instrument Serif',serif;font-size:22px;color:var(--green);}
+.cal-nav{width:36px;height:36px;border-radius:10px;background:var(--surface);border:1px solid var(--border);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:20px;}
+.cal-day-label{text-align:center;font-size:11px;color:var(--muted);font-weight:500;padding:4px 0;}
+.cal-cell{aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13px;position:relative;cursor:pointer;transition:transform 0.15s;}
+.cal-cell:active{transform:scale(0.9);}
+.cal-cell.empty{pointer-events:none;}
+.cal-cell.today-cell{font-weight:700;color:var(--green);}
+.cal-cell.today-cell::after{content:'';position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--green);}
+.cal-cell.full{background:var(--green);color:#fff;}
+.cal-cell.partial{background:var(--orange-light);color:var(--orange);}
+.cal-cell.none-taken{background:var(--red-light);color:var(--red);}
+.cal-cell.future{color:var(--muted);opacity:0.4;pointer-events:none;}
+.cal-legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px;}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);}
+.legend-dot{width:12px;height:12px;border-radius:4px;}
+
+/* CAL DETAIL */
+.cal-detail{background:var(--surface);border-radius:18px;padding:16px;border:1px solid var(--border);box-shadow:var(--shadow);}
+.cal-detail-date{font-family:'Instrument Serif',serif;font-size:18px;color:var(--green);margin-bottom:12px;}
+.cal-detail-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.cal-detail-row:last-child{border-bottom:none;}
+.cal-check{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.check-yes{background:var(--mint);}
+.check-no{background:var(--red-light);}
+
+/* HISTORY */
+.med-select-pills{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:16px;scrollbar-width:none;}
+.med-select-pills::-webkit-scrollbar{display:none;}
+.pill-btn{padding:8px 16px;border-radius:20px;border:1.5px solid var(--border);background:var(--surface);font-family:'Noto Sans Thai',sans-serif;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all 0.2s;flex-shrink:0;}
+.pill-btn.active{background:var(--green);color:#fff;border-color:var(--green);}
+.streak-card{background:var(--green);border-radius:18px;padding:16px 18px;margin-bottom:16px;display:flex;gap:16px;}
+.streak-stat{flex:1;text-align:center;}
+.streak-num{font-family:'Instrument Serif',serif;font-size:28px;color:#fff;display:block;}
+.streak-label{font-size:11px;color:rgba(255,255,255,0.65);}
+.history-row{background:var(--surface);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--border);}
+.history-date{font-size:14px;font-weight:500;}
+.history-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+.badge-taken{background:var(--mint);color:var(--green-mid);padding:4px 12px;border-radius:20px;font-size:12px;font-weight:500;}
+.badge-missed{background:var(--red-light);color:var(--red);padding:4px 12px;border-radius:20px;font-size:12px;font-weight:500;}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(10,46,36,0.6);z-index:200;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity 0.25s;}
+.overlay.show{opacity:1;pointer-events:all;}
+.modal{background:var(--surface);border-radius:24px 24px 0 0;width:100%;padding:20px 20px calc(20px + var(--bot));transform:translateY(100%);transition:transform 0.3s cubic-bezier(0.32,0.72,0,1);max-height:90dvh;overflow-y:auto;}
+.overlay.show .modal{transform:translateY(0);}
+.modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;}
+.modal h2{font-family:'Instrument Serif',serif;font-size:22px;color:var(--green);margin-bottom:18px;}
+.form-group{margin-bottom:14px;}
+.form-group label{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0.5px;display:block;margin-bottom:6px;text-transform:uppercase;}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;font-family:'Noto Sans Thai',sans-serif;font-size:15px;color:var(--ink);background:var(--bg);outline:none;-webkit-appearance:none;}
+.form-group input:focus,.form-group select:focus{border-color:var(--green);background:#fff;}
+.emoji-pick{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:6px;}
+.emoji-opt{height:44px;border-radius:12px;border:2px solid transparent;background:var(--bg);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
+.emoji-opt.selected{border-color:var(--green);background:var(--mint);}
+.time-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.time-opt{padding:12px;border-radius:12px;border:2px solid var(--border);background:var(--bg);font-family:'Noto Sans Thai',sans-serif;font-size:14px;cursor:pointer;text-align:center;transition:all 0.2s;}
+.time-opt.selected{border-color:var(--green);background:var(--mint);color:var(--green);font-weight:600;}
+.btn-row{display:flex;gap:10px;margin-top:6px;}
+.btn{flex:1;padding:14px;border-radius:14px;border:none;font-family:'Noto Sans Thai',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:transform 0.15s;}
+.btn:active{transform:scale(0.97);}
+.btn-primary{background:var(--green);color:#fff;}
+.btn-ghost{background:var(--bg);color:var(--ink);border:1.5px solid var(--border);}
+.btn-danger{background:var(--red-light);color:var(--red);}
+
+/* CONFIRM MODAL */
+.confirm-med-name{font-family:'Instrument Serif',serif;font-size:26px;color:var(--green);text-align:center;margin:8px 0 4px;}
+.confirm-time{text-align:center;font-size:14px;color:var(--muted);margin-bottom:24px;}
+.confirm-emoji{font-size:56px;text-align:center;display:block;margin-bottom:8px;}
+.date-picker-row{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.date-picker-row label{font-size:13px;color:var(--muted);white-space:nowrap;}
+.date-picker-row input{flex:1;padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;font-family:'Noto Sans Thai',sans-serif;font-size:14px;background:var(--bg);outline:none;-webkit-appearance:none;}
+
+/* NOTIF BANNER */
+.notif-banner{position:fixed;top:calc(var(--top) + 8px);left:12px;right:12px;background:var(--green);color:#fff;border-radius:16px;padding:14px 16px;z-index:300;font-size:14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(10,61,46,0.3);transform:translateY(-120%);transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1);}
+.notif-banner.show{transform:translateY(0);}
+.notif-banner .nb-icon{font-size:22px;flex-shrink:0;}
+.notif-banner .nb-close{margin-left:auto;background:none;border:none;color:rgba(255,255,255,0.7);font-size:18px;cursor:pointer;}
+
+/* BACKLOG MODAL */
+.backlog-date-btn{width:100%;padding:13px;border-radius:12px;background:var(--bg);border:1.5px solid var(--border);font-family:'Noto Sans Thai',sans-serif;font-size:14px;color:var(--ink);cursor:pointer;margin-bottom:8px;text-align:left;display:flex;align-items:center;justify-content:space-between;}
+.backlog-date-btn.selected{border-color:var(--green);background:var(--mint);color:var(--green);}
+</style>
+</head>
+<body>
+<div class="statusbar"></div>
+<header>
+  <div class="header-top">
+    <div>
+      <h1>MedTrack</h1>
+      <div class="header-date" id="headerDate"></div>
+    </div>
+    <button class="header-pill" onclick="openBacklogModal()">📝 บันทึกย้อนหลัง</button>
+  </div>
+</header>
+
+<main id="mainContent">
+  <!-- Views injected by JS -->
+</main>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" onclick="switchView('today',this)">
+    <span class="nav-icon">💊</span>วันนี้
+    <div class="nav-dot"></div>
+  </button>
+  <button class="nav-btn" onclick="switchView('medicines',this)">
+    <span class="nav-icon">🗂</span>ยา
+    <div class="nav-dot"></div>
+  </button>
+  <button class="nav-btn" onclick="switchView('calendar',this)">
+    <span class="nav-icon">📅</span>ปฏิทิน
+    <div class="nav-dot"></div>
+  </button>
+  <button class="nav-btn" onclick="switchView('history',this)">
+    <span class="nav-icon">📊</span>ประวัติ
+    <div class="nav-dot"></div>
+  </button>
+</div>
+
+<!-- FAB -->
+<button class="fab" id="fabBtn" onclick="openAddMed()">+</button>
+
+<!-- ADD/EDIT MED MODAL -->
+<div class="overlay" id="addOverlay" onclick="overlayClose(event,'addOverlay')">
+<div class="modal">
+  <div class="modal-handle"></div>
+  <h2 id="addModalTitle">เพิ่มยา</h2>
+  <div class="form-group">
+    <label>ชื่อยา</label>
+    <input type="text" id="f-name" placeholder="เช่น Vitamin C, Metformin">
+  </div>
+  <div class="form-group">
+    <label>ไอคอน</label>
+    <div class="emoji-pick" id="emojiPick"></div>
+  </div>
+  <div class="form-group">
+    <label>หมายเหตุ / ขนาดยา</label>
+    <input type="text" id="f-note" placeholder="เช่น 500mg หลังอาหาร">
+  </div>
+  <div class="form-group">
+    <label>เวลาแจ้งเตือน</label>
+    <div class="time-grid" id="timePick"></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="closeModal('addOverlay')">ยกเลิก</button>
+    <button class="btn btn-primary" onclick="saveMed()">บันทึก</button>
+  </div>
+  <div id="editDeleteRow"></div>
+</div>
+</div>
+
+<!-- CONFIRM TAKE MODAL -->
+<div class="overlay" id="confirmOverlay" onclick="overlayClose(event,'confirmOverlay')">
+<div class="modal" style="padding-bottom:calc(24px + var(--bot))">
+  <div class="modal-handle"></div>
+  <span class="confirm-emoji" id="confirmEmoji"></span>
+  <div class="confirm-med-name" id="confirmName"></div>
+  <div class="confirm-time" id="confirmTime"></div>
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="closeModal('confirmOverlay')">ยกเลิก</button>
+    <button class="btn btn-primary" onclick="confirmTake()">✅ ยืนยันกินยา</button>
+  </div>
+</div>
+</div>
+
+<!-- BACKLOG MODAL -->
+<div class="overlay" id="backlogOverlay" onclick="overlayClose(event,'backlogOverlay')">
+<div class="modal">
+  <div class="modal-handle"></div>
+  <h2>บันทึกย้อนหลัง</h2>
+  <div class="form-group">
+    <label>เลือกวันที่</label>
+    <input type="date" id="backlogDate" max="">
+  </div>
+  <div id="backlogMedList" style="margin-bottom:12px;"></div>
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="closeModal('backlogOverlay')">ปิด</button>
+    <button class="btn btn-primary" onclick="saveBacklog()">บันทึก</button>
+  </div>
+</div>
+</div>
+
+<!-- CAL DETAIL MODAL -->
+<div class="overlay" id="calDetailOverlay" onclick="overlayClose(event,'calDetailOverlay')">
+<div class="modal">
+  <div class="modal-handle"></div>
+  <div id="calDetailContent"></div>
+  <button class="btn btn-ghost" style="width:100%;margin-top:8px" onclick="closeModal('calDetailOverlay')">ปิด</button>
+</div>
+</div>
+
+<!-- NOTIF BANNER -->
+<div class="notif-banner" id="notifBanner">
+  <span class="nb-icon">🔔</span>
+  <span id="notifText"></span>
+  <button class="nb-close" onclick="hideNotifBanner()">×</button>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────
+const EMOJIS = ['💊','🌿','💉','🩺','🫀','🧬','🩻','🌱','⚕️','🔴','🟠','🟡'];
+const TIMES = [
+  {id:'morning', label:'🌅 เช้า', time:'08:00'},
+  {id:'noon',    label:'☀️ กลางวัน', time:'12:00'},
+  {id:'evening', label:'🌆 เย็น', time:'18:00'},
+  {id:'night',   label:'🌙 ก่อนนอน', time:'21:00'},
+];
+
+let meds = JSON.parse(localStorage.getItem('mt-meds') || '[]');
+let logs = JSON.parse(localStorage.getItem('mt-logs') || '{}'); // {YYYY-MM-DD: {medId: bool}}
+let editMedId = null;
+let selectedEmoji = '💊';
+let selectedTime = 'morning';
+let pendingConfirmId = null;
+let currentView = 'today';
+let calYear, calMonth;
+let selectedHistMed = 'all';
+
+function save() {
+  localStorage.setItem('mt-meds', JSON.stringify(meds));
+  localStorage.setItem('mt-logs', JSON.stringify(logs));
+}
+
+// ─── DATE UTILS ─────────────────────────────────────────
+function today() { return fmtDate(new Date()); }
+function fmtDate(d) { return d.toISOString().slice(0,10); }
+function parseDate(s) { const [y,m,d] = s.split('-'); return new Date(y,m-1,d); }
+function thaiDate(s) {
+  const d = parseDate(s);
+  return d.toLocaleDateString('th-TH', {day:'numeric',month:'long',year:'numeric'});
+}
+function dayOfWeekTH(s) {
+  const d = parseDate(s); 
+  return ['อา','จ','อ','พ','พฤ','ศ','ส'][d.getDay()];
+}
+
+// ─── VIEWS ──────────────────────────────────────────────
+function switchView(v, el) {
+  currentView = v;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('fabBtn').style.display = v === 'medicines' ? 'flex' : 'none';
+  render();
+}
+
+function render() {
+  const m = document.getElementById('mainContent');
+  if (currentView === 'today') renderToday(m);
+  else if (currentView === 'medicines') renderMedicines(m);
+  else if (currentView === 'calendar') renderCalendar(m);
+  else if (currentView === 'history') renderHistory(m);
+}
+
+// ─── TODAY ──────────────────────────────────────────────
+function renderToday(m) {
+  if (!meds.length) {
+    m.innerHTML = `<div class="empty-today"><div class="emoji">💊</div><p style="font-size:16px;font-weight:600;margin-bottom:6px">ยังไม่มียาในระบบ</p><p style="font-size:14px">ไปที่แท็บ "ยา" เพื่อเพิ่มยา</p></div>`;
+    return;
+  }
+  const td = today();
+  const dayLog = logs[td] || {};
+  const total = meds.length;
+  const taken = meds.filter(med => dayLog[med.id]).length;
+  const pct = total ? Math.round((taken/total)*100) : 0;
+  const r = 22; const circ = 2*Math.PI*r;
+  const offset = circ - (pct/100)*circ;
+
+  // Greeting
+  const h = new Date().getHours();
+  const greet = h < 12 ? 'อรุณสวัสดิ์' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น';
+
+  let html = `
+    <div class="today-greeting">${greet} 👋</div>
+    <div class="today-sub" style="margin-bottom:16px">วันนี้กินยาแล้ว ${taken}/${total} ตัว</div>
+    <div class="progress-summary">
+      <div class="progress-ring-wrap">
+        <svg class="progress-ring" width="52" height="52" viewBox="0 0 52 52">
+          <circle class="ring-bg" cx="26" cy="26" r="${r}" stroke-dasharray="${circ}" stroke-dashoffset="0"/>
+          <circle class="ring-fill" cx="26" cy="26" r="${r}" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"/>
+        </svg>
+        <div class="progress-pct">${pct}%</div>
+      </div>
+      <div class="progress-text">
+        <span class="big">${taken} / ${total}</span>
+        <span class="small">ตัวที่กินแล้ววันนี้</span>
+      </div>
+    </div>
+  `;
+
+  meds.forEach(med => {
+    const isDone = !!dayLog[med.id];
+    const timeLabel = TIMES.find(t => t.id === med.time)?.label || '';
+    const btnClass = isDone ? 'done' : 'pending';
+    const btnText = isDone ? '✓ กินแล้ว' : 'กิน';
+    html += `
+      <div class="med-today-card">
+        <div class="med-card-body">
+          <div class="med-dot" style="background:${medColor(med.id)}20">${med.emoji}</div>
+          <div class="med-info">
+            <div class="med-name">${med.name}</div>
+            <div class="med-time-tag">${timeLabel}${med.note ? ' · '+med.note : ''}</div>
+          </div>
+          <button class="take-btn ${btnClass}" onclick="${isDone ? '' : `openConfirm('${med.id}')`}">${btnText}</button>
+        </div>
+        <div class="taken-bar"><div class="taken-bar-fill" style="width:${isDone?100:0}%"></div></div>
+      </div>`;
+  });
+  m.innerHTML = html;
+}
+
+function medColor(id) {
+  let h = 0; for (let c of id) h = (h*31+c.charCodeAt(0))&0xffffff;
+  const hue = Math.abs(h) % 360;
+  return `hsl(${hue},55%,45%)`;
+}
+
+// ─── CONFIRM TAKE ────────────────────────────────────────
+function openConfirm(id) {
+  pendingConfirmId = id;
+  const med = meds.find(m => m.id === id);
+  const tl = TIMES.find(t => t.id === med.time)?.label || '';
+  document.getElementById('confirmEmoji').textContent = med.emoji;
+  document.getElementById('confirmName').textContent = med.name;
+  document.getElementById('confirmTime').textContent = tl + (med.note ? ' · '+med.note : '');
+  document.getElementById('confirmOverlay').classList.add('show');
+}
+
+function confirmTake() {
+  const td = today();
+  if (!logs[td]) logs[td] = {};
+  logs[td][pendingConfirmId] = true;
+  save(); closeModal('confirmOverlay'); render();
+  showNotif('✅ บันทึกแล้ว: ' + meds.find(m => m.id === pendingConfirmId)?.name);
+}
+
+// ─── MEDICINES ───────────────────────────────────────────
+function renderMedicines(m) {
+  if (!meds.length) {
+    m.innerHTML = `<div class="empty-today"><div class="emoji">🗂</div><p style="font-size:16px;font-weight:600;margin-bottom:6px">ยังไม่มียา</p><p style="font-size:14px">กด + เพื่อเพิ่มยา</p></div>`;
+    return;
+  }
+  m.innerHTML = meds.map(med => {
+    const tl = TIMES.find(t => t.id === med.time)?.label || '';
+    return `<div class="med-list-card">
+      <div class="med-list-dot" style="background:${medColor(med.id)}18">${med.emoji}</div>
+      <div class="med-list-info">
+        <div class="med-list-name">${med.name}</div>
+        <div class="med-list-meta">${tl}${med.note ? ' · '+med.note : ''}</div>
+      </div>
+      <div class="med-actions">
+        <button class="icon-btn" onclick="openEditMed('${med.id}')">✏️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── ADD/EDIT MED ────────────────────────────────────────
+function openAddMed() {
+  editMedId = null;
+  document.getElementById('addModalTitle').textContent = 'เพิ่มยา';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-note').value = '';
+  document.getElementById('editDeleteRow').innerHTML = '';
+  selectedEmoji = '💊'; selectedTime = 'morning';
+  buildEmojiPick(); buildTimePick();
+  document.getElementById('addOverlay').classList.add('show');
+}
+
+function openEditMed(id) {
+  const med = meds.find(m => m.id === id);
+  editMedId = id;
+  document.getElementById('addModalTitle').textContent = 'แก้ไขยา';
+  document.getElementById('f-name').value = med.name;
+  document.getElementById('f-note').value = med.note || '';
+  selectedEmoji = med.emoji; selectedTime = med.time;
+  document.getElementById('editDeleteRow').innerHTML = `<div class="btn-row" style="margin-top:10px"><button class="btn btn-danger" onclick="deleteMed('${id}')">🗑 ลบยานี้</button></div>`;
+  buildEmojiPick(); buildTimePick();
+  document.getElementById('addOverlay').classList.add('show');
+}
+
+function buildEmojiPick() {
+  document.getElementById('emojiPick').innerHTML = EMOJIS.map(e =>
+    `<button class="emoji-opt ${e===selectedEmoji?'selected':''}" onclick="pickEmoji('${e}')">${e}</button>`
+  ).join('');
+}
+function pickEmoji(e) { selectedEmoji = e; buildEmojiPick(); }
+
+function buildTimePick() {
+  document.getElementById('timePick').innerHTML = TIMES.map(t =>
+    `<button class="time-opt ${t.id===selectedTime?'selected':''}" onclick="pickTime('${t.id}')">${t.label}<br><small style="font-size:11px;opacity:0.7">${t.time}</small></button>`
+  ).join('');
+}
+function pickTime(id) { selectedTime = id; buildTimePick(); }
+
+function saveMed() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { document.getElementById('f-name').focus(); return; }
+  if (editMedId) {
+    const i = meds.findIndex(m => m.id === editMedId);
+    meds[i] = {...meds[i], name, emoji:selectedEmoji, time:selectedTime, note:document.getElementById('f-note').value.trim()};
+  } else {
+    meds.push({id: Date.now().toString(), name, emoji:selectedEmoji, time:selectedTime, note:document.getElementById('f-note').value.trim()});
+  }
+  save(); closeModal('addOverlay'); render();
+  scheduleNotifs();
+}
+
+function deleteMed(id) {
+  if (!confirm('ลบยานี้?')) return;
+  meds = meds.filter(m => m.id !== id);
+  // clean logs
+  Object.keys(logs).forEach(d => { delete logs[d][id]; });
+  save(); closeModal('addOverlay'); render();
+}
+
+// ─── CALENDAR ────────────────────────────────────────────
+function renderCalendar(m) {
+  const now = new Date();
+  if (!calYear) { calYear = now.getFullYear(); calMonth = now.getMonth(); }
+  const firstDay = new Date(calYear, calMonth, 1);
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const startDow = firstDay.getDay(); // 0=Sun
+  const monthNames = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+
+  let html = `
+    <div class="cal-header">
+      <button class="cal-nav" onclick="calNav(-1)">‹</button>
+      <div class="cal-month">${monthNames[calMonth]} ${calYear+543}</div>
+      <button class="cal-nav" onclick="calNav(1)">›</button>
+    </div>
+    <div class="cal-grid">
+      ${['อา','จ','อ','พ','พฤ','ศ','ส'].map(d=>`<div class="cal-day-label">${d}</div>`).join('')}
+  `;
+
+  for (let i = 0; i < startDow; i++) html += `<div class="cal-cell empty"></div>`;
+
+  const td = today();
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = ds === td;
+    const isFuture = ds > td;
+    let cls = '';
+    if (isFuture) { cls = 'future'; }
+    else if (meds.length > 0) {
+      const dayLog = logs[ds] || {};
+      const taken = meds.filter(med => dayLog[med.id]).length;
+      if (taken === 0) cls = 'none-taken';
+      else if (taken < meds.length) cls = 'partial';
+      else cls = 'full';
+    }
+    if (isToday) cls += ' today-cell';
+    html += `<div class="cal-cell ${cls}" onclick="openCalDetail('${ds}')">${d}</div>`;
+  }
+  html += `</div>`;
+  html += `<div class="cal-legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>กินครบ</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--orange-light);border:1px solid var(--orange)"></div>กินบางตัว</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--red-light);border:1px solid var(--red)"></div>ไม่ได้กิน</div>
+  </div>`;
+  m.innerHTML = html;
+}
+
+function calNav(dir) {
+  calMonth += dir;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  render();
+}
+
+function openCalDetail(ds) {
+  const dayLog = logs[ds] || {};
+  let html = `<div class="cal-detail-date">${thaiDate(ds)}</div>`;
+  if (!meds.length) { html += '<p style="color:var(--muted);font-size:14px">ยังไม่มียา</p>'; }
+  else {
+    meds.forEach(med => {
+      const taken = !!dayLog[med.id];
+      html += `<div class="cal-detail-row">
+        <div class="cal-check ${taken?'check-yes':'check-no'}">${taken?'✅':'❌'}</div>
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:500">${med.emoji} ${med.name}</div>
+          <div style="font-size:12px;color:var(--muted)">${taken?'กินแล้ว':'ไม่ได้กิน'}</div>
+        </div>
+      </div>`;
+    });
+  }
+  document.getElementById('calDetailContent').innerHTML = html;
+  document.getElementById('calDetailOverlay').classList.add('show');
+}
+
+// ─── HISTORY ─────────────────────────────────────────────
+function renderHistory(m) {
+  const allDates = Object.keys(logs).sort((a,b)=>b.localeCompare(a));
+
+  // Pills
+  let pillsHtml = `<div class="med-select-pills">
+    <button class="pill-btn ${selectedHistMed==='all'?'active':''}" onclick="selectHistMed('all')">ทั้งหมด</button>
+    ${meds.map(med=>`<button class="pill-btn ${selectedHistMed===med.id?'active':''}" onclick="selectHistMed('${med.id}')">${med.emoji} ${med.name}</button>`).join('')}
+  </div>`;
+
+  // Streak & stats
+  let streak = 0, total = 0, takenCount = 0;
+  const td = today();
+  const relevantDates = allDates.filter(d => d <= td);
+  if (relevantDates.length) {
+    // count streak (consecutive days with all taken)
+    let checkDate = new Date(); checkDate.setHours(0,0,0,0);
+    while (true) {
+      const ds = fmtDate(checkDate);
+      const dayLog = logs[ds] || {};
+      const medsToCheck = selectedHistMed === 'all' ? meds : meds.filter(m=>m.id===selectedHistMed);
+      if (!medsToCheck.length) break;
+      const allTaken = medsToCheck.every(med => dayLog[med.id]);
+      if (!allTaken) break;
+      streak++;
+      checkDate.setDate(checkDate.getDate()-1);
+    }
+    relevantDates.forEach(d => {
+      const dayLog = logs[d] || {};
+      const medsToCheck = selectedHistMed === 'all' ? meds : meds.filter(m=>m.id===selectedHistMed);
+      medsToCheck.forEach(med => {
+        total++;
+        if (dayLog[med.id]) takenCount++;
+      });
+    });
+  }
+  const rate = total ? Math.round((takenCount/total)*100) : 0;
+
+  let statsHtml = `<div class="streak-card">
+    <div class="streak-stat"><span class="streak-num">${streak}</span><span class="streak-label">วันต่อเนื่อง 🔥</span></div>
+    <div class="streak-stat"><span class="streak-num">${takenCount}</span><span class="streak-label">ครั้งที่กิน</span></div>
+    <div class="streak-stat"><span class="streak-num">${rate}%</span><span class="streak-label">อัตราสม่ำเสมอ</span></div>
+  </div>`;
+
+  // History rows
+  let rowsHtml = '';
+  relevantDates.forEach(ds => {
+    const dayLog = logs[ds] || {};
+    const medsToCheck = selectedHistMed === 'all' ? meds : meds.filter(m=>m.id===selectedHistMed);
+    if (!medsToCheck.length) return;
+    const takenMeds = medsToCheck.filter(med=>dayLog[med.id]);
+    const allTaken = takenMeds.length === medsToCheck.length;
+    const noneTaken = takenMeds.length === 0;
+    rowsHtml += `<div class="history-row">
+      <div>
+        <div class="history-date">${dayOfWeekTH(ds)} ${thaiDate(ds)}</div>
+        <div class="history-sub">${takenMeds.map(m=>m.emoji+m.name).join(', ') || 'ไม่มีการบันทึก'}</div>
+      </div>
+      <span class="${allTaken?'badge-taken':noneTaken?'badge-missed':'badge-taken'}" style="${!allTaken&&!noneTaken?'background:var(--orange-light);color:var(--orange)':''}">
+        ${allTaken?'ครบ':noneTaken?'ไม่ได้กิน':takenMeds.length+'/'+medsToCheck.length}
+      </span>
+    </div>`;
+  });
+  if (!rowsHtml) rowsHtml = `<div class="empty-today" style="padding:40px 0"><div class="emoji" style="font-size:36px">📋</div><p>ยังไม่มีประวัติ</p></div>`;
+
+  m.innerHTML = pillsHtml + statsHtml + rowsHtml;
+}
+
+function selectHistMed(id) {
+  selectedHistMed = id;
+  render();
+}
+
+// ─── BACKLOG ─────────────────────────────────────────────
+function openBacklogModal() {
+  const max = today();
+  document.getElementById('backlogDate').max = max;
+  document.getElementById('backlogDate').value = max;
+  buildBacklogMedList(max);
+  document.getElementById('backlogDate').oninput = function() { buildBacklogMedList(this.value); };
+  document.getElementById('backlogOverlay').classList.add('show');
+}
+
+function buildBacklogMedList(ds) {
+  const dayLog = logs[ds] || {};
+  const el = document.getElementById('backlogMedList');
+  if (!meds.length) { el.innerHTML = '<p style="color:var(--muted);font-size:14px">ยังไม่มียา</p>'; return; }
+  el.innerHTML = meds.map(med => {
+    const checked = !!dayLog[med.id];
+    return `<label style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg);border-radius:12px;margin-bottom:8px;cursor:pointer">
+      <input type="checkbox" id="bl-${med.id}" ${checked?'checked':''} style="width:20px;height:20px;accent-color:var(--green)">
+      <span>${med.emoji} ${med.name}</span>
+    </label>`;
+  }).join('');
+}
+
+function saveBacklog() {
+  const ds = document.getElementById('backlogDate').value;
+  if (!ds) return;
+  if (!logs[ds]) logs[ds] = {};
+  meds.forEach(med => {
+    const cb = document.getElementById('bl-'+med.id);
+    if (cb) logs[ds][med.id] = cb.checked;
+  });
+  save(); closeModal('backlogOverlay'); render();
+  showNotif('📝 บันทึกย้อนหลัง ' + thaiDate(ds) + ' แล้ว');
+}
+
+// ─── NOTIFICATIONS ───────────────────────────────────────
+async function requestNotifPermission() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'default') await Notification.requestPermission();
+}
+
+function scheduleNotifs() {
+  if (!('serviceWorker' in navigator) || Notification.permission !== 'granted') return;
+  // Just use in-page scheduling via setTimeout for same-session reminders
+  meds.forEach(med => {
+    const t = TIMES.find(x => x.id === med.time);
+    if (!t) return;
+    const [h, min] = t.time.split(':').map(Number);
+    const now = new Date();
+    const target = new Date(); target.setHours(h, min, 0, 0);
+    if (target <= now) return;
+    const ms = target - now;
+    setTimeout(() => {
+      if (Notification.permission === 'granted') {
+        new Notification('MedTrack 💊', { body: `ถึงเวลากิน ${med.emoji} ${med.name} แล้ว!`, icon: '' });
+      }
+      showNotif(`🔔 ถึงเวลากิน ${med.emoji} ${med.name}!`);
+    }, ms);
+  });
+}
+
+// ─── NOTIF BANNER ────────────────────────────────────────
+let notifTimer;
+function showNotif(text) {
+  const b = document.getElementById('notifBanner');
+  document.getElementById('notifText').textContent = text;
+  b.classList.add('show');
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(hideNotifBanner, 3500);
+}
+function hideNotifBanner() { document.getElementById('notifBanner').classList.remove('show'); }
+
+// ─── MODAL UTILS ─────────────────────────────────────────
+function overlayClose(e, id) { if (e.target.classList.contains('overlay')) closeModal(id); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+// ─── PWA MANIFEST ────────────────────────────────────────
+function injectManifest() {
+  const manifest = {
+    name: 'MedTrack',
+    short_name: 'MedTrack',
+    start_url: '.',
+    display: 'standalone',
+    background_color: '#0A3D2E',
+    theme_color: '#0A3D2E',
+    icons: [{src:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="%230A3D2E"/><text y=".9em" font-size="72" x="14">💊</text></svg>',sizes:'192x192',type:'image/svg+xml'}]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+  document.getElementById('manifestLink').href = URL.createObjectURL(blob);
+  document.getElementById('manifestLink').rel = 'manifest';
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+function init() {
+  injectManifest();
+  // Header date
+  const now = new Date();
+  document.getElementById('headerDate').textContent = now.toLocaleDateString('th-TH', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  // Demo data
+  if (!meds.length) {
+    meds = [
+      {id:'demo1', name:'Vitamin C', emoji:'🌿', time:'morning', note:'500mg'},
+      {id:'demo2', name:'Metformin', emoji:'💊', time:'evening', note:'500mg หลังอาหาร'},
+    ];
+    const td = today();
+    logs[td] = {demo1: false, demo2: false};
+    save();
+  }
+  document.getElementById('fabBtn').style.display = 'none';
+  requestNotifPermission().then(scheduleNotifs);
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
